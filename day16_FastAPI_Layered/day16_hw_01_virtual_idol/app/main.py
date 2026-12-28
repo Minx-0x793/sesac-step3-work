@@ -6,9 +6,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, idols, manager, memories, schedules
+from app.api import auth, chats, idols, manager, memories, schedules
 from app.services.auth_service import initialize_members
-from app.core.config import DATA_DIR
+from app.core.config import DATA_DIR, PHOTO_DIR
+from app.db import chat_store
 from app.db.init_db import initialize_db
 
 logging.basicConfig(level=logging.INFO)
@@ -18,15 +19,19 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     initialize_db()
     initialize_members()
+    chat_store.initialize()
+    PHOTO_DIR.mkdir(exist_ok=True)
     yield
 
 
 app = FastAPI(title="버추얼 아이돌 챗봇", lifespan=lifespan)
+app.include_router(chats.router)
 app.include_router(idols.router)
 app.include_router(schedules.router)
 app.include_router(auth.router)
 app.include_router(manager.router)
 app.include_router(memories.router)
+app.mount("/photos", StaticFiles(directory=PHOTO_DIR, check_dir=False), name="photos")
 app.mount("/profiles", StaticFiles(directory=DATA_DIR / "profiles"), name="profiles")
 
 
