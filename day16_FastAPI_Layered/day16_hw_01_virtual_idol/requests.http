@@ -28,3 +28,81 @@ GET {{host}}/schedules?month=1월
 
 ### 범위를 벗어난 월 (422)
 GET {{host}}/schedules?month=2027-13
+
+### 4단계 팬 가입 201, 반복 409
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{"login_id":"min01","password":"demo-only-123","nickname":"민"}
+
+### 4단계 빈 아이디 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{"login_id":" ","password":"demo-only-123","nickname":"민"}
+
+### 4단계 비밀번호 오류 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"login_id":"min01","password":"wrong"}
+
+### 4단계 팬 로그인 200
+# @name fanLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"login_id":"min01","password":"demo-only-123"}
+
+### 4단계 내 정보 200
+GET {{host}}/auth/me
+Authorization: Bearer {{fanLogin.response.body.$.access_token}}
+
+### 4단계 인증 누락 401
+GET {{host}}/memories
+
+### 4단계 내 메모 200
+GET {{host}}/memories?idol_number=4
+Authorization: Bearer {{fanLogin.response.body.$.access_token}}
+
+### 4단계 없는 메모 404
+DELETE {{host}}/memories/999999
+Authorization: Bearer {{fanLogin.response.body.$.access_token}}
+
+### 4단계 팬의 일정 등록 403
+POST {{host}}/manager/schedules
+Authorization: Bearer {{fanLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"idol_number":4,"title":"야근 없는 금요일","kind":"라이브 방송","starts_at":"2027-01-15T21:00"}
+
+### 4단계 매니저 로그인 200
+# @name managerLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"login_id":"manager","password":"manager1234"}
+
+### 4단계 잘못된 시간 422
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"idol_number":4,"title":"야근 없는 금요일","kind":"라이브 방송","starts_at":"내일"}
+
+### 4단계 없는 아이돌 404
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"idol_number":999,"title":"야근 없는 금요일","kind":"라이브 방송","starts_at":"2027-01-15T21:00"}
+
+### 4단계 일정 등록 201, 반복 409
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerLogin.response.body.$.access_token}}
+Content-Type: application/json
+
+{"idol_number":4,"title":"야근 없는 금요일","kind":"라이브 방송","starts_at":"2027-01-15T21:00"}
+
+### 4단계 등록 결과 확인 200
+GET {{host}}/schedules?idol_number=4&month=2027-01
